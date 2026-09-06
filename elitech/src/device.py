@@ -28,6 +28,7 @@ from hid_parser import ReportDescriptor, HIDComplianceWarning
 supportedDevices = [
     {'VId': 0x04d8, 'PId':0x0033, 'name': 'Elitech RC-51'               },
     {'VId': 0x04d8, 'PId':0x0133, 'name': 'Elitech RC-51H'              },
+    {'VId': 0x246c, 'PId':0x9001, 'name': 'Elitech RC-5'                },
     {'VId': 0x04d8, 'PId':0x3005, 'name': 'Elitech RC-5+'               },
     {'VId': 0x04d8, 'PId':0x0037, 'name': 'Elitech RC-55'               },
     {'VId': 0x04d8, 'PId':0x1014, 'name': 'Elitech TemLog 20'           },
@@ -45,8 +46,10 @@ supportedDevices = [
     {'VId': 0x0416, 'PId':0x0101, 'name': 'Elitech LogEt 1TH'           },
     {'VId': 0x0416, 'PId':0x0201, 'name': 'Elitech LogEt 1Bio'          },
     {'VId': 0x04d8, 'PId':0xF564, 'name': ''                            },
+    {'VId': 0x04d8, 'PId':0x0360, 'name': ''                            },
     {'VId': 0x0416, 'PId':0x3A01, 'name': ''                            },
     {'VId': 0x464d, 'PId':0x0402, 'name': ''                            },
+    {'VId': 0x0483, 'PId':0x5740, 'name': ''                            },
 ]
 
 class WarningFilter:

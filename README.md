@@ -28,13 +28,14 @@ REQUIREMENTS
 The following Elitech devices are supported. The software relies on the USB
 vendor and product identifiers, as listed in the second and third colums
 of the following table, to identify supported devices. Currently, 
-*python-elitech* has only been tested on an RC-5+, as indicated in the last
-column of the below table.
+*python-elitech* has only been tested on an RC-5, an RC-51H and an RC-5+,
+as indicated in the last column of the below table.
 
 | Name                         | Vendor Id  | Product Id | udev | Tested |
 |:-----------------------------|:----------:|:----------:|:----:|:------:|
-| Elitech RC-51                |   0x04d8   | 0x0033     | Yes  | No     |
+| Elitech RC-51                |   0x04d8   |   0x0033   | Yes  | No     |
 | Elitech RC-51H               |   0x04d8   |   0x0133   | Yes  | Yes    |
+| Elitech RC-5[^1]             |   0x246c   |   0x9001   | No   | Yes    |
 | Elitech RC-5+                |   0x04d8   |   0x3005   | Yes  | Yes    |
 | Elitech RC-55                |   0x04d8   |   0x0037   | Yes  | No     |
 | Elitech TemLog 20            |   0x04d8   |   0x1014   | Yes  | No     |
@@ -52,8 +53,14 @@ column of the below table.
 | Elitech LogEt 1TH            |   0x0416   |   0x0101   | Yes  | No     |
 | Elitech LogEt 1Bio           |   0x0416   |   0x0201   | Yes  | No     |
 |                              |   0x04d8   |   0xF564   | Yes  | No     |
+|                              |   0x04d8   |   0x0360   | Yes  | No     |
 |                              |   0x0416   |   0x3A01   | Yes  | No     |
 |                              |   0x464d   |   0x0402   | No   | No     |
+|                              |   0x0483   |   0x5740   | No   | No     |
+
+[^1]: Beware that the RC-5 exists in two flavours: the recent one, listed above,
+exposes an USB HID interface (and an USB mass storage interface), while
+the older one used an USB to serial chip and is *not* supported here (see below).
 
 If your device is not in this list:
   - Either it is an Elitech device of the previous generation, which used
@@ -97,6 +104,14 @@ to `dialout` group (instead of `root`). The `dialout` group seemed fine
 on my system, but any other existing group can be chosen by editing the file.
 This will enable a stadard user, provided he is a member of the `dialout` group,
 to access the device.
+
+If your device has a specific vendor identifier that is not supported by the
+provided `udev` rules file (see the fourth column of the table of
+[Supported devices](#supported-devices)), you can freely add a new line with your vendor
+identifier to it. These devices are not natively supported as the vendor identifier
+(and even the product identifier) is too generic and this may cause some hardware conflicts.
+Note that it will not prevent the device to be detected, but you will need to be `root`
+to read or write to it.
 
 ## Building
 The Wheel package and the source archive can be build using [Setuptools](https://setuptools.pypa.io) 

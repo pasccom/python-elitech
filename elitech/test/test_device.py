@@ -18,7 +18,7 @@
 import unittest
 import unittest.mock
 
-from PythonUtils import mockpath
+from PythonUtils import mockpath, testdata
 
 import selectors
 import warnings
@@ -84,7 +84,22 @@ class MockSelector(selectors.BaseSelector):
         return registeredEvents
 
 
+def descriptorPath():
+    return Path(__file__).parents[0] / 'data'
+
+
 class TestDevice(unittest.TestCase):
+    @staticmethod
+    def getDescriptor():
+        with open(descriptorPath() / 'hid_report_descriptor', 'rb') as f:
+            return f.read()
+
+    @staticmethod
+    def getDescriptors():
+        for desciptorFileName in descriptorPath().glob('hid_report_descriptor_*'):
+            with open(desciptorFileName, 'rb') as desciptorFile:
+                yield desciptorFile.read()
+
     def testNone(self):
         dev = Device('')
         self.assertEqual(dev.path, '')
@@ -125,11 +140,11 @@ class TestDevice(unittest.TestCase):
             dev = Device(Path('/dev/non-existing-device'))
         self.assertEqual(str(e.exception), "Device \"/dev/non-existing-device\" does not exist")
 
+    @testdata.TestData([{'descriptor': d} for d in getDescriptors()])
     @unittest.mock.patch('elitech.src.device.print')
     @unittest.mock.patch('elitech.src.device.open')
-    def testOutReportSize(self, mock_open, mock_print):
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            unittest.mock.mock_open(mock_open, f.read())
+    def testOutReportSize(self, mock_open, mock_print, descriptor):
+        unittest.mock.mock_open(mock_open, descriptor)
 
         dev = Device(Path('/dev/null'))
         self.assertEqual(dev.path, Path('/dev/null'))
@@ -146,15 +161,13 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(mock_open.call_args_list[0][0][1], 'rb')
 
         self.assertEqual(len(mock_print.call_args_list), 1)
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in descriptor]))
 
-
+    @testdata.TestData([{'descriptor': d} for d in getDescriptors()])
     @unittest.mock.patch('elitech.src.device.print')
     @unittest.mock.patch('elitech.src.device.open')
-    def testInReportSize(self, mock_open, mock_print):
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            unittest.mock.mock_open(mock_open, f.read())
+    def testInReportSize(self, mock_open, mock_print, descriptor):
+        unittest.mock.mock_open(mock_open, descriptor)
 
         dev = Device(Path('/dev/null'))
         self.assertEqual(dev.path, Path('/dev/null'))
@@ -171,8 +184,7 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(mock_open.call_args_list[0][0][1], 'rb')
 
         self.assertEqual(len(mock_print.call_args_list), 1)
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in descriptor]))
 
     @unittest.mock.patch('elitech.src.device.print')
     def testWriteEmpty(self, mock_print):
@@ -215,8 +227,7 @@ class TestDevice(unittest.TestCase):
     def testWrite(self, mock_select, mock_open, mock_print):
         mock_descriptor = unittest.mock.MagicMock()
         mock_descriptor.__enter__.return_value = mock_descriptor
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            mock_descriptor.read.return_value = f.read()
+        mock_descriptor.read.return_value = self.getDescriptor()
         mock_file = unittest.mock.Mock()
         mock_open.side_effect = [mock_file, mock_descriptor]
 
@@ -240,8 +251,7 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(len(mock_file.close.call_args_list), 1)
 
         self.assertEqual(len(mock_print.call_args_list), 2)
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in self.getDescriptor()]))
         self.assertEqual(mock_print.call_args_list[1][0][0], 'Request:  ' + ' '.join([(f'{b:02X}' if b < 11 else '00') for b in range(0, 64)]))
 
     @unittest.mock.patch('elitech.src.device.print')
@@ -250,8 +260,7 @@ class TestDevice(unittest.TestCase):
     def testRead(self, mock_select, mock_open, mock_print):
         mock_descriptor = unittest.mock.MagicMock()
         mock_descriptor.__enter__.return_value = mock_descriptor
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            mock_descriptor.read.return_value = f.read()
+        mock_descriptor.read.return_value = self.getDescriptor()
         mock_file = unittest.mock.Mock()
         mock_file.__enter__ = mock_file
         mock_file.read.return_value = bytes([b for b in range(0, 64)])
@@ -278,8 +287,7 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(len(mock_file.close.call_args_list), 1)
 
         self.assertEqual(len(mock_print.call_args_list), 2)
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in self.getDescriptor()]))
         self.assertEqual(mock_print.call_args_list[1][0][0], 'Response: ' + ' '.join([f'{b:02X}' for b in range(0, 64)]))
 
     @unittest.mock.patch('elitech.src.device.print')
@@ -288,8 +296,7 @@ class TestDevice(unittest.TestCase):
     def testReadKeyboardInterrupt(self, mock_select, mock_open, mock_print):
         mock_descriptor = unittest.mock.MagicMock()
         mock_descriptor.__enter__.return_value = mock_descriptor
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            mock_descriptor.read.return_value = f.read()
+        mock_descriptor.read.return_value = self.getDescriptor()
         mock_file = unittest.mock.Mock()
         mock_file.__enter__ = mock_file
         mock_file.read.side_effect = KeyboardInterrupt
@@ -318,8 +325,7 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(len(mock_file.close.call_args_list), 1)
 
         self.assertEqual(len(mock_print.call_args_list), 2)
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in self.getDescriptor()]))
         self.assertEqual(mock_print.call_args_list[1][0][0], 'Response: ' + ' '.join(['00' for b in range(0, 64)]))
 
     @unittest.mock.patch('elitech.src.device.print')
@@ -328,8 +334,7 @@ class TestDevice(unittest.TestCase):
     def testReadTimeout(self, mock_select, mock_open, mock_print):
         mock_descriptor = unittest.mock.MagicMock()
         mock_descriptor.__enter__.return_value = mock_descriptor
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            mock_descriptor.read.return_value = f.read()
+        mock_descriptor.read.return_value = self.getDescriptor()
         mock_file = unittest.mock.Mock()
         mock_file.__enter__ = mock_file
         #mock_file.read.return_value = bytes([b for b in range(0, 64)])
@@ -358,8 +363,7 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(len(mock_file.close.call_args_list), 1)
 
         self.assertEqual(len(mock_print.call_args_list), 2)
-        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
-            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in self.getDescriptor()]))
         self.assertEqual(mock_print.call_args_list[1][0][0], 'Response: ' + ' '.join(['00' for b in range(0, 64)]))
 
     @unittest.mock.patch('elitech.src.device.open', new_callable=mockpath.MockPath.mock_open)

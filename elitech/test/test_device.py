@@ -125,8 +125,9 @@ class TestDevice(unittest.TestCase):
             dev = Device(Path('/dev/non-existing-device'))
         self.assertEqual(str(e.exception), "Device \"/dev/non-existing-device\" does not exist")
 
+    @unittest.mock.patch('elitech.src.device.print')
     @unittest.mock.patch('elitech.src.device.open')
-    def testOutReportSize(self, mock_open):
+    def testOutReportSize(self, mock_open, mock_print):
         with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
             unittest.mock.mock_open(mock_open, f.read())
 
@@ -144,8 +145,14 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(mock_open.call_args_list[0][0][0], Path('/sys/class/hidraw/null/device/report_descriptor'))
         self.assertEqual(mock_open.call_args_list[0][0][1], 'rb')
 
+        self.assertEqual(len(mock_print.call_args_list), 1)
+        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
+            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+
+
+    @unittest.mock.patch('elitech.src.device.print')
     @unittest.mock.patch('elitech.src.device.open')
-    def testInReportSize(self, mock_open):
+    def testInReportSize(self, mock_open, mock_print):
         with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
             unittest.mock.mock_open(mock_open, f.read())
 
@@ -162,6 +169,10 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(len(mock_open.call_args_list), 1)
         self.assertEqual(mock_open.call_args_list[0][0][0], Path('/sys/class/hidraw/null/device/report_descriptor'))
         self.assertEqual(mock_open.call_args_list[0][0][1], 'rb')
+
+        self.assertEqual(len(mock_print.call_args_list), 1)
+        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
+            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
 
     @unittest.mock.patch('elitech.src.device.print')
     def testWriteEmpty(self, mock_print):

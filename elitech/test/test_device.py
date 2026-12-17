@@ -228,8 +228,10 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(len(mock_file.flush.call_args_list), 1)
         self.assertEqual(len(mock_file.close.call_args_list), 1)
 
-        self.assertEqual(len(mock_print.call_args_list), 1)
-        self.assertEqual(mock_print.call_args_list[0][0][0], 'Request:  ' + ' '.join([(f'{b:02X}' if b < 11 else '00') for b in range(0, 64)]))
+        self.assertEqual(len(mock_print.call_args_list), 2)
+        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
+            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[1][0][0], 'Request:  ' + ' '.join([(f'{b:02X}' if b < 11 else '00') for b in range(0, 64)]))
 
     @unittest.mock.patch('elitech.src.device.print')
     @unittest.mock.patch('elitech.src.device.open')
@@ -264,8 +266,10 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(mock_file.read.call_args_list[0][0][0], 64)
         self.assertEqual(len(mock_file.close.call_args_list), 1)
 
-        self.assertEqual(len(mock_print.call_args_list), 1)
-        self.assertEqual(mock_print.call_args_list[0][0][0], 'Response: ' + ' '.join([f'{b:02X}' for b in range(0, 64)]))
+        self.assertEqual(len(mock_print.call_args_list), 2)
+        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
+            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[1][0][0], 'Response: ' + ' '.join([f'{b:02X}' for b in range(0, 64)]))
 
     @unittest.mock.patch('elitech.src.device.print')
     @unittest.mock.patch('elitech.src.device.open')
@@ -302,8 +306,10 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(mock_file.read.call_args_list[0][0][0], 64)
         self.assertEqual(len(mock_file.close.call_args_list), 1)
 
-        self.assertEqual(len(mock_print.call_args_list), 1)
-        self.assertEqual(mock_print.call_args_list[0][0][0], 'Response: ' + ' '.join(['00' for b in range(0, 64)]))
+        self.assertEqual(len(mock_print.call_args_list), 2)
+        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
+            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[1][0][0], 'Response: ' + ' '.join(['00' for b in range(0, 64)]))
 
     @unittest.mock.patch('elitech.src.device.print')
     @unittest.mock.patch('elitech.src.device.open')
@@ -340,8 +346,10 @@ class TestDevice(unittest.TestCase):
         self.assertEqual(len(mock_file.read.call_args_list), 0)
         self.assertEqual(len(mock_file.close.call_args_list), 1)
 
-        self.assertEqual(len(mock_print.call_args_list), 1)
-        self.assertEqual(mock_print.call_args_list[0][0][0], 'Response: ' + ' '.join(['00' for b in range(0, 64)]))
+        self.assertEqual(len(mock_print.call_args_list), 2)
+        with open(Path(__file__).parents[0] / 'data' / 'hid_report_descriptor', 'rb') as f:
+            self.assertEqual(mock_print.call_args_list[0][0][0], 'Descriptor: ' + ' '.join([f'{b:02X}' for b in f.read()]))
+        self.assertEqual(mock_print.call_args_list[1][0][0], 'Response: ' + ' '.join(['00' for b in range(0, 64)]))
 
     @unittest.mock.patch('elitech.src.device.open', new_callable=mockpath.MockPath.mock_open)
     @unittest.mock.patch('elitech.src.device.Path', new_callable=mockpath.MockPath({

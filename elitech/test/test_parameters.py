@@ -21,6 +21,7 @@ from PythonUtils import testdata
 
 from enum import Enum
 import datetime
+import warnings
 import math
 
 from elitech.src.parameters import Range
@@ -39,25 +40,41 @@ from elitech.src.parameters import TimeZoneParameter
 
 class TestStringParameter(unittest.TestCase):
     @testdata.TestData([
-        {'o': 0, 'l':  1, 'w':  True, 'i': False},
-        {'o': 1, 'l': 12, 'w':  True, 'i': False},
-        {'o': 0, 'l':  1, 'w':  True, 'i': False},
-        {'o': 1, 'l': 12, 'w':  True, 'i': False},
-        {'o': 0, 'l':  1, 'w': False, 'i': False},
-        {'o': 1, 'l': 12, 'w': False, 'i': False},
-        {'o': 0, 'l':  1, 'w': False, 'i': False},
-        {'o': 1, 'l': 12, 'w': False, 'i': False},
-        {'o': 0, 'l':  1, 'w':  True, 'i':  True},
-        {'o': 1, 'l': 12, 'w':  True, 'i':  True},
-        {'o': 0, 'l':  1, 'w':  True, 'i':  True},
-        {'o': 1, 'l': 12, 'w':  True, 'i':  True},
-        {'o': 0, 'l':  1, 'w': False, 'i':  True},
-        {'o': 1, 'l': 12, 'w': False, 'i':  True},
-        {'o': 0, 'l':  1, 'w': False, 'i':  True},
-        {'o': 1, 'l': 12, 'w': False, 'i':  True},
+        {'o': 0, 'l':  1, 'e': 'ascii', 'w':  True, 'i': False},
+        {'o': 1, 'l': 12, 'e': 'ascii', 'w':  True, 'i': False},
+        {'o': 0, 'l':  1, 'e': 'ascii', 'w':  True, 'i': False},
+        {'o': 1, 'l': 12, 'e': 'ascii', 'w':  True, 'i': False},
+        {'o': 0, 'l':  1, 'e': 'ascii', 'w': False, 'i': False},
+        {'o': 1, 'l': 12, 'e': 'ascii', 'w': False, 'i': False},
+        {'o': 0, 'l':  1, 'e': 'ascii', 'w': False, 'i': False},
+        {'o': 1, 'l': 12, 'e': 'ascii', 'w': False, 'i': False},
+        {'o': 0, 'l':  1, 'e': 'ascii', 'w':  True, 'i':  True},
+        {'o': 1, 'l': 12, 'e': 'ascii', 'w':  True, 'i':  True},
+        {'o': 0, 'l':  1, 'e': 'ascii', 'w':  True, 'i':  True},
+        {'o': 1, 'l': 12, 'e': 'ascii', 'w':  True, 'i':  True},
+        {'o': 0, 'l':  1, 'e': 'ascii', 'w': False, 'i':  True},
+        {'o': 1, 'l': 12, 'e': 'ascii', 'w': False, 'i':  True},
+        {'o': 0, 'l':  1, 'e': 'ascii', 'w': False, 'i':  True},
+        {'o': 1, 'l': 12, 'e': 'ascii', 'w': False, 'i':  True},
+        {'o': 0, 'l':  1, 'e': 'utf-8', 'w':  True, 'i': False},
+        {'o': 1, 'l': 12, 'e': 'utf-8', 'w':  True, 'i': False},
+        {'o': 0, 'l':  1, 'e': 'utf-8', 'w':  True, 'i': False},
+        {'o': 1, 'l': 12, 'e': 'utf-8', 'w':  True, 'i': False},
+        {'o': 0, 'l':  1, 'e': 'utf-8', 'w': False, 'i': False},
+        {'o': 1, 'l': 12, 'e': 'utf-8', 'w': False, 'i': False},
+        {'o': 0, 'l':  1, 'e': 'utf-8', 'w': False, 'i': False},
+        {'o': 1, 'l': 12, 'e': 'utf-8', 'w': False, 'i': False},
+        {'o': 0, 'l':  1, 'e': 'utf-8', 'w':  True, 'i':  True},
+        {'o': 1, 'l': 12, 'e': 'utf-8', 'w':  True, 'i':  True},
+        {'o': 0, 'l':  1, 'e': 'utf-8', 'w':  True, 'i':  True},
+        {'o': 1, 'l': 12, 'e': 'utf-8', 'w':  True, 'i':  True},
+        {'o': 0, 'l':  1, 'e': 'utf-8', 'w': False, 'i':  True},
+        {'o': 1, 'l': 12, 'e': 'utf-8', 'w': False, 'i':  True},
+        {'o': 0, 'l':  1, 'e': 'utf-8', 'w': False, 'i':  True},
+        {'o': 1, 'l': 12, 'e': 'utf-8', 'w': False, 'i':  True},
     ])
-    def testConstructor(self, o, l, w, i):
-        param = StringParameter('test-name', 'Test description', o, l, w, i)
+    def testConstructor(self, o, l, e, w, i):
+        param = StringParameter('test-name', 'Test description', o, l, e, w, i)
         self.assertEqual(param.name, 'test-name')
         self.assertEqual(param.description, 'Test description')
         self.assertEqual(param.offset, o)
@@ -70,29 +87,224 @@ class TestStringParameter(unittest.TestCase):
         self.assertEqual(bytes(param), bytes([0x00]*l))
 
     @testdata.TestData([
-        {'data': b'abcdefghijkl',                                     'expectedValue': 'abcdefghijkl'},
-        {'data': b'test\x00\x00\x00\x00\x00\x00\x00\x00',             'expectedValue': 'test'        },
-        {'data': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'expectedValue': '',           },
+        {'data': b'abcdefghijkl',                                     'encoding': 'ascii',      'expectedValue': 'abcdefghijkl',                         'expectedBytes': b'abcdefghijkl'                                    },
+        {'data': b'test\x00\x00\x00\x00\x00\x00\x00\x00',             'encoding': 'ascii',      'expectedValue': 'test',                                 'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
+        {'data': b'test\xff\xff\xff\xff\xff\xff\xff\xff',             'encoding': 'ascii',      'expectedValue': 'test��������',                         'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
+        {'data': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'ascii',      'expectedValue': '',                                     'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff', 'encoding': 'ascii',      'expectedValue': '������������',                         'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'abcdefghijkl',                                     'encoding': 'utf-8',      'expectedValue': 'abcdefghijkl',                         'expectedBytes': b'abcdefghijkl'                                    },
+        {'data': b'test\x00\x00\x00\x00\x00\x00\x00\x00',             'encoding': 'utf-8',      'expectedValue': 'test',                                 'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
+        {'data': b'\xC3\xA0\xC3\xA9\xC3\xA8\xC3\xB9\x00\x00\x00\x00', 'encoding': 'utf-8',      'expectedValue': 'àéèù',                                 'expectedBytes': b'\xC3\xA0\xC3\xA9\xC3\xA8\xC3\xB9\x00\x00\x00\x00'},
+        {'data': b'test\xff\xff\xff\xff\xff\xff\xff\xff',             'encoding': 'utf-8',      'expectedValue': 'test��������',                         'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
+        {'data': b'\xE3\xA0\xA1\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-8',      'expectedValue': '\u3821',                               'expectedBytes': b'\xE3\xA0\xA1\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xF3\xA0\xA1\xA2\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-8',      'expectedValue': '\U000E0862',                           'expectedBytes': b'\xF3\xA0\xA1\xA2\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xF4\x8F\xBF\xBF\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-8',      'expectedValue': '\U0010FFFF',                           'expectedBytes': b'\xF4\x8F\xBF\xBF\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-8',      'expectedValue': '',                                     'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff', 'encoding': 'utf-8',      'expectedValue': '������������',                         'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'abcdefghijkl',                                     'encoding': 'iso-8859-1', 'expectedValue': 'abcdefghijkl',                         'expectedBytes': b'abcdefghijkl'                                    },
+        {'data': b'test\x00\x00\x00\x00\x00\x00\x00\x00',             'encoding': 'iso-8859-1', 'expectedValue': 'test',                                 'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
+        {'data': b'test\xff\xff\xff\xff\xff\xff\xff\xff',             'encoding': 'iso-8859-1', 'expectedValue': 'testÿÿÿÿÿÿÿÿ',                         'expectedBytes': b'test\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF'            },
+        {'data': b'\xE0\xE9\xE8\xF9\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'iso-8859-1', 'expectedValue': 'àéèù',                                 'expectedBytes': b'\xE0\xE9\xE8\xF9\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'iso-8859-1', 'expectedValue': '',                                     'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff', 'encoding': 'iso-8859-1', 'expectedValue': 'ÿÿÿÿÿÿÿÿÿÿÿÿ',                         'expectedBytes': b'\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF'},
+        {'data': b'\x00a\x00b\x00c\x00d\x00e\x00f',                   'encoding': 'utf-16-be',  'expectedValue': 'abcdef',                               'expectedBytes': b'\x00a\x00b\x00c\x00d\x00e\x00f'                  },
+        {'data': b'\x00t\x00e\x00s\x00t\x00\x00\x00\x00',             'encoding': 'utf-16-be',  'expectedValue': 'test',                                 'expectedBytes': b'\x00t\x00e\x00s\x00t\x00\x00\x00\x00'            },
+        {'data': b'\x00t\x00e\x00s\x00t\xff\xff\xff\xff',             'encoding': 'utf-16-be',  'expectedValue': 'test\uFFFF\uFFFF',                     'expectedBytes': b'\x00t\x00e\x00s\x00t\xFF\xFF\xFF\xFF'            },
+        {'data': b'\x20\xAC\x00\xE9\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16-be',  'expectedValue': '€é',                                   'expectedBytes': b'\x20\xAC\x00\xE9\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xD8\x01\xDC\x37\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16-be',  'expectedValue': '\U00010437',                           'expectedBytes': b'\xD8\x01\xDC\x37\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xdb\xff\xdf\xff\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16-be',  'expectedValue': '\U0010FFFF',                           'expectedBytes': b'\xdb\xff\xdf\xff\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16-be',  'expectedValue': '',                                     'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff', 'encoding': 'utf-16-be',  'expectedValue': '\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF', 'expectedBytes': b'\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF'},
+        {'data': b'a\x00b\x00c\x00d\x00e\x00f\x00',                   'encoding': 'utf-16-le',  'expectedValue': 'abcdef',                               'expectedBytes': b'a\x00b\x00c\x00d\x00e\x00f\x00'                  },
+        {'data': b't\x00e\x00s\x00t\x00\x00\x00\x00\x00',             'encoding': 'utf-16-le',  'expectedValue': 'test',                                 'expectedBytes': b't\x00e\x00s\x00t\x00\x00\x00\x00\x00'            },
+        {'data': b't\x00e\x00s\x00t\x00\xff\xff\xff\xff',             'encoding': 'utf-16-le',  'expectedValue': 'test\uFFFF\uFFFF',                     'expectedBytes': b't\x00e\x00s\x00t\x00\xFF\xFF\xFF\xFF'            },
+        {'data': b'\xAC\x20\xE9\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16-le',  'expectedValue': '€é',                                   'expectedBytes': b'\xAC\x20\xE9\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\x01\xD8\x37\xDC\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16-le',  'expectedValue': '\U00010437',                           'expectedBytes': b'\x01\xD8\x37\xDC\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xff\xdb\xff\xdf\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16-le',  'expectedValue': '\U0010FFFF',                           'expectedBytes': b'\xff\xdb\xff\xdf\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16-le',  'expectedValue': '',                                     'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff', 'encoding': 'utf-16-le',  'expectedValue': '\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF', 'expectedBytes': b'\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF'},
+        {'data': b'\xff\xfea\x00b\x00c\x00d\x00e\x00',                'encoding': 'utf-16',     'expectedValue': 'abcde',                                'expectedBytes': b'\xff\xfea\x00b\x00c\x00d\x00e\x00'               },
+        {'data': b'\xff\xfet\x00e\x00s\x00t\x00\x00\x00',             'encoding': 'utf-16',     'expectedValue': 'test',                                 'expectedBytes': b'\xff\xfet\x00e\x00s\x00t\x00\x00\x00'            },
+        {'data': b'\xff\xfet\x00e\x00s\x00t\x00\xff\xff',             'encoding': 'utf-16',     'expectedValue': 'test\uFFFF',                           'expectedBytes': b'\xff\xfet\x00e\x00s\x00t\x00\xFF\xFF'            },
+        {'data': b'\xff\xfe\xAC\x20\xE9\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16',     'expectedValue': '€é',                                   'expectedBytes': b'\xff\xfe\xAC\x20\xE9\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xff\xfe\x01\xD8\x37\xDC\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16',     'expectedValue': '\U00010437',                           'expectedBytes': b'\xff\xfe\x01\xD8\x37\xDC\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xff\xfe\xff\xdb\xff\xdf\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16',     'expectedValue': '\U0010FFFF',                           'expectedBytes': b'\xff\xfe\xff\xdb\xff\xdf\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xfe\xff\x00a\x00b\x00c\x00d\x00e',                'encoding': 'utf-16',     'expectedValue': 'abcde' ,                               'expectedBytes': b'\xff\xfea\x00b\x00c\x00d\x00e\x00'               },
+        {'data': b'\xfe\xff\x00t\x00e\x00s\x00t\x00\x00',             'encoding': 'utf-16',     'expectedValue': 'test',                                 'expectedBytes': b'\xff\xfet\x00e\x00s\x00t\x00\x00\x00'            },
+        {'data': b'\xfe\xff\x00t\x00e\x00s\x00t\xff\xff',             'encoding': 'utf-16',     'expectedValue': 'test\uFFFF',                           'expectedBytes': b'\xff\xfet\x00e\x00s\x00t\x00\xFF\xFF'            },
+        {'data': b'\xfe\xff\x20\xAC\x00\xE9\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16',     'expectedValue': '€é',                                   'expectedBytes': b'\xff\xfe\xAC\x20\xE9\x00\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xfe\xff\xD8\x01\xDC\x37\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16',     'expectedValue': '\U00010437',                           'expectedBytes': b'\xff\xfe\x01\xD8\x37\xDC\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\xfe\xff\xdb\xff\xdf\xff\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16',     'expectedValue': '\U0010FFFF',                           'expectedBytes': b'\xff\xfe\xff\xdb\xff\xdf\x00\x00\x00\x00\x00\x00'},
+        {'data': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'encoding': 'utf-16',     'expectedValue': '',                                     'expectedBytes': b'\xff\xfe\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
     ])
-    def testParseData(self, data, expectedValue):
-        param = StringParameter('test-name', 'Test description', 0, 12, True, False)
+    def testParseData(self, data, encoding, expectedValue, expectedBytes):
+        param = StringParameter('test-name', 'Test description', 0, 12, encoding, True, False)
         param.parseData(data)
         self.assertEqual(param.value, expectedValue)
         self.assertEqual(str(param), expectedValue)
-        self.assertEqual(bytes(param), data)
+        with warnings.catch_warnings(record=True) as w:
+            self.assertEqual(bytes(param), expectedBytes)
+        self.assertEqual(len(w), 0)
+        self.assertEqual(str(param), expectedValue)
+
+    @testdata.TestData([
+        {'data': b'a\x00b\x00c\x00d\x00e\x00f\x00',                   'expectedValue': 'abcdef',                               'expectedBytes': b'\xff\xfea\x00b\x00c\x00d\x00e\x00'               },
+        {'data': b'\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff', 'expectedValue': '\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF', 'expectedBytes': b'\xff\xfe\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF'},
+    ])
+    def testParseDataTooLong(self, data, expectedValue, expectedBytes):
+        param = StringParameter('test-name', 'Test description', 0, 12, 'utf-16', True, False)
+        param.parseData(data)
+        self.assertEqual(param.value, expectedValue)
+        self.assertEqual(str(param), expectedValue)
+        with warnings.catch_warnings(record=True) as w:
+            self.assertEqual(bytes(param), expectedBytes)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(w[0].message.args[0], "Encoded data is too long for parameter 'test-name' (14 > 12)")
+        self.assertEqual(str(param), expectedValue)
 
 
     @testdata.TestData([
-        {'value': 'abcdefghijkl', 'expectedBytes': b'abcdefghijkl'                                    },
-        {'value': 'test',         'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
-        {'value': '',             'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': 'abcdefghijkl',                         'encoding': 'ascii',      'expectedBytes': b'abcdefghijkl'                                    },
+        {'value': 'test',                                 'encoding': 'ascii',      'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
+        {'value': '',                                     'encoding': 'ascii',      'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': 'abcdefghijkl',                         'encoding': 'utf-8',      'expectedBytes': b'abcdefghijkl'                                    },
+        {'value': 'test',                                 'encoding': 'utf-8',      'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
+        {'value': '\u3821',                               'encoding': 'utf-8',      'expectedBytes': b'\xE3\xA0\xA1\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\U000E0862',                           'encoding': 'utf-8',      'expectedBytes': b'\xF3\xA0\xA1\xA2\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\U0010FFFF',                           'encoding': 'utf-8',      'expectedBytes': b'\xF4\x8F\xBF\xBF\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '',                                     'encoding': 'utf-8',      'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': 'abcdefghijkl',                         'encoding': 'iso-8859-1', 'expectedBytes': b'abcdefghijkl'                                    },
+        {'value': 'test',                                 'encoding': 'iso-8859-1', 'expectedBytes': b'test\x00\x00\x00\x00\x00\x00\x00\x00'            },
+        {'value': 'testÿÿÿÿÿÿÿÿ',                         'encoding': 'iso-8859-1', 'expectedBytes': b'test\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF'            },
+        {'value': 'àéèù',                                 'encoding': 'iso-8859-1', 'expectedBytes': b'\xE0\xE9\xE8\xF9\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '',                                     'encoding': 'iso-8859-1', 'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': 'abcdef',                               'encoding': 'utf-16-be',  'expectedBytes': b'\x00a\x00b\x00c\x00d\x00e\x00f'                  },
+        {'value': 'test',                                 'encoding': 'utf-16-be',  'expectedBytes': b'\x00t\x00e\x00s\x00t\x00\x00\x00\x00'            },
+        {'value': 'test\uFFFF\uFFFF',                     'encoding': 'utf-16-be',  'expectedBytes': b'\x00t\x00e\x00s\x00t\xFF\xFF\xFF\xFF'            },
+        {'value': '€é',                                   'encoding': 'utf-16-be',  'expectedBytes': b'\x20\xAC\x00\xE9\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\U00010437',                           'encoding': 'utf-16-be',  'expectedBytes': b'\xD8\x01\xDC\x37\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\U0010FFFF',                           'encoding': 'utf-16-be',  'expectedBytes': b'\xdb\xff\xdf\xff\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '',                                     'encoding': 'utf-16-be',  'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF', 'encoding': 'utf-16-be',  'expectedBytes': b'\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF'},
+        {'value': 'abcdef',                               'encoding': 'utf-16-le',  'expectedBytes': b'a\x00b\x00c\x00d\x00e\x00f\x00'                  },
+        {'value': 'test',                                 'encoding': 'utf-16-le',  'expectedBytes': b't\x00e\x00s\x00t\x00\x00\x00\x00\x00'            },
+        {'value': 'test\uFFFF\uFFFF',                     'encoding': 'utf-16-le',  'expectedBytes': b't\x00e\x00s\x00t\x00\xFF\xFF\xFF\xFF'            },
+        {'value': '€é',                                   'encoding': 'utf-16-le',  'expectedBytes': b'\xAC\x20\xE9\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\U00010437',                           'encoding': 'utf-16-le',  'expectedBytes': b'\x01\xD8\x37\xDC\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\U0010FFFF',                           'encoding': 'utf-16-le',  'expectedBytes': b'\xff\xdb\xff\xdf\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '',                                     'encoding': 'utf-16-le',  'expectedBytes': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF', 'encoding': 'utf-16-le',  'expectedBytes': b'\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF'},
+        {'value': 'abcde',                                'encoding': 'utf-16',     'expectedBytes': b'\xff\xfea\x00b\x00c\x00d\x00e\x00'               },
+        {'value': 'test',                                 'encoding': 'utf-16',     'expectedBytes': b'\xff\xfet\x00e\x00s\x00t\x00\x00\x00'            },
+        {'value': 'test\uFFFF',                           'encoding': 'utf-16',     'expectedBytes': b'\xff\xfet\x00e\x00s\x00t\x00\xFF\xFF'            },
+        {'value': '€é',                                   'encoding': 'utf-16',     'expectedBytes': b'\xff\xfe\xAC\x20\xE9\x00\x00\x00\x00\x00\x00\x00'},
+        {'value': '\U00010437',                           'encoding': 'utf-16',     'expectedBytes': b'\xff\xfe\x01\xD8\x37\xDC\x00\x00\x00\x00\x00\x00'},
+        {'value': '\U0010FFFF',                           'encoding': 'utf-16',     'expectedBytes': b'\xff\xfe\xff\xdb\xff\xdf\x00\x00\x00\x00\x00\x00'},
     ])
-    def testParseValue(self, value, expectedBytes):
-        param = StringParameter('test-name', 'Test description', 0, 12, True, False)
+    def testParseValue(self, value, encoding, expectedBytes):
+        param = StringParameter('test-name', 'Test description', 0, 12, encoding, True, False)
         param.parseValue(value)
         self.assertEqual(param.value, value)
         self.assertEqual(str(param), value)
-        self.assertEqual(bytes(param), expectedBytes)
+        with warnings.catch_warnings(record=True) as w:
+            self.assertEqual(bytes(param), expectedBytes)
+        self.assertEqual(len(w), 0)
+        self.assertEqual(str(param), value)
+
+
+    @testdata.TestData([
+        {'value': 'abcdefghijklm',       'encoding': 'ascii',      'l': 13, 'expectedBytes': b'abcdefghijkl'                     },
+        {'value': 'abcdefghijklm',       'encoding': 'utf-8',      'l': 13, 'expectedBytes': b'abcdefghijkl'                     },
+        {'value': 'abcdefghijké',        'encoding': 'utf-8',      'l': 13, 'expectedBytes': b'abcdefghijk\x00'                  },
+        {'value': 'abcdefghij\u3821',    'encoding': 'utf-8',      'l': 13, 'expectedBytes': b'abcdefghij\x00\x00'               },
+        {'value': 'abcdefghi\U000E0862', 'encoding': 'utf-8',      'l': 13, 'expectedBytes': b'abcdefghi\x00\x00\x00'            },
+        {'value': 'abcdefghijklm',       'encoding': 'iso-8859-1', 'l': 13, 'expectedBytes': b'abcdefghijkl'                     },
+        {'value': 'abcdefg',             'encoding': 'utf-16-be',  'l': 14, 'expectedBytes': b'\x00a\x00b\x00c\x00d\x00e\x00f'   },
+        {'value': 'abcdefg',             'encoding': 'utf-16-le',  'l': 14, 'expectedBytes': b'a\x00b\x00c\x00d\x00e\x00f\x00'   },
+        {'value': 'abcdef',              'encoding': 'utf-16',     'l': 14, 'expectedBytes': b'\xff\xfea\x00b\x00c\x00d\x00e\x00'},
+    ])
+    def testParseValueTooLong(self, value, encoding, l, expectedBytes):
+        param = StringParameter('test-name', 'Test description', 0, 12, encoding, True, False)
+        param.parseValue(value)
+        self.assertEqual(param.value, value)
+        self.assertEqual(str(param), value)
+        with warnings.catch_warnings(record=True) as w:
+            self.assertEqual(bytes(param), expectedBytes)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(w[0].message.args[0], f"Encoded data is too long for parameter 'test-name' ({l} > 12)")
+        self.assertEqual(str(param), value)
+
+
+    @testdata.TestData([
+        {'value': '\u0080\u0080\u0080\u0080\u0080\u0080', 'encoding': 'ascii',     'invalidChars': '\\u0080\\u0080\\u0080\\u0080\\u0080\\u0080'},
+        {'value': '\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF\uFFFF', 'encoding': 'ascii',     'invalidChars': '\\uffff\\uffff\\uffff\\uffff\\uffff\\uffff'},
+        {'value': '\uD800\uD801\uD802\uD803\uD804\uD805', 'encoding': 'utf-8',     'invalidChars': '\\ud800\\ud801\\ud802\\ud803\\ud804\\ud805'},
+        {'value': '\uDFFA\uDFFB\uDFFC\uDFFD\uDFFE\uDFFF', 'encoding': 'utf-8',     'invalidChars': '\\udffa\\udffb\\udffc\\udffd\\udffe\\udfff'},
+        {'value': '\uD800\uD801\uD802\uD803\uD804\uD805', 'encoding': 'utf-16-be', 'invalidChars': '\\ud800'                                   },
+        {'value': '\uDFFA\uDFFB\uDFFC\uDFFD\uDFFE\uDFFF', 'encoding': 'utf-16-be', 'invalidChars': '\\udffa'                                   },
+        {'value': '\uD800\uD801\uD802\uD803\uD804\uD805', 'encoding': 'utf-16-le', 'invalidChars': '\\ud800'                                   },
+        {'value': '\uDFFA\uDFFB\uDFFC\uDFFD\uDFFE\uDFFF', 'encoding': 'utf-16-le', 'invalidChars': '\\udffa'                                   },
+        {'value': '\uD800\uD801\uD802\uD803\uD804\uD805', 'encoding': 'utf-16',    'invalidChars': '\\ud800'                                   },
+        {'value': '\uDFFA\uDFFB\uDFFC\uDFFD\uDFFE\uDFFF', 'encoding': 'utf-16',    'invalidChars': '\\udffa'                                   },
+    ])
+    def testParseValueInvalidChars(self, value, encoding, invalidChars):
+        if (encoding == 'utf-16'):
+            expectedBytes = b'\xff\xfe' + b'\x00' * 10
+        else:
+            expectedBytes = b'\x00' * 12
+
+        if encoding.startswith('utf-16'):
+            b = 0
+            e = 0
+        else:
+            b = 0
+            e = 5
+
+        param = StringParameter('test-name', 'Test description', 0, 12, encoding, True, False)
+        param.parseValue(value)
+        self.assertEqual(param.value, value)
+        self.assertEqual(str(param), value)
+        with warnings.catch_warnings(record=True) as w:
+            self.assertEqual(bytes(param), expectedBytes)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(str(w[0].message), f"Invalid charcters \"{invalidChars}\" in 'test-name' at {b}-{e}")
+        self.assertEqual(str(param), value)
+
+    @testdata.TestData([
+        {'value': 'test\u0080\u0080', 'encoding': 'ascii',     'invalidChars': '\\u0080\\u0080', 'b': 4, 'e': 5},
+        {'value': 'test\uFFFF\uFFFF', 'encoding': 'ascii',     'invalidChars': '\\uffff\\uffff', 'b': 4, 'e': 5},
+        {'value': '\u0080\u0080test', 'encoding': 'ascii',     'invalidChars': '\\u0080\\u0080', 'b': 0, 'e': 1},
+        {'value': '\uFFFF\uFFFFtest', 'encoding': 'ascii',     'invalidChars': '\\uffff\\uffff', 'b': 0, 'e': 1},
+        {'value': 'test\uD800\uD801', 'encoding': 'utf-8',     'invalidChars': '\\ud800\\ud801', 'b': 4, 'e': 5},
+        {'value': 'test\uDFFE\uDFFF', 'encoding': 'utf-8',     'invalidChars': '\\udffe\\udfff', 'b': 4, 'e': 5},
+        {'value': '\uD800\uD801test', 'encoding': 'utf-8',     'invalidChars': '\\ud800\\ud801', 'b': 0, 'e': 1},
+        {'value': '\uDFFE\uDFFFtest', 'encoding': 'utf-8',     'invalidChars': '\\udffe\\udfff', 'b': 0, 'e': 1},
+        {'value': 'test\uD800\uD801', 'encoding': 'utf-16-be', 'invalidChars': '\\ud800',        'b': 4, 'e': 4},
+        {'value': 'test\uDFFE\uDFFF', 'encoding': 'utf-16-be', 'invalidChars': '\\udffe',        'b': 4, 'e': 4},
+        {'value': '\uD800\uD801test', 'encoding': 'utf-16-be', 'invalidChars': '\\ud800',        'b': 0, 'e': 0},
+        {'value': '\uDFFE\uDFFFtest', 'encoding': 'utf-16-be', 'invalidChars': '\\udffe',        'b': 0, 'e': 0},
+        {'value': 'test\uD800\uD801', 'encoding': 'utf-16-le', 'invalidChars': '\\ud800',        'b': 4, 'e': 4},
+        {'value': 'test\uDFFE\uDFFF', 'encoding': 'utf-16-le', 'invalidChars': '\\udffe',        'b': 4, 'e': 4},
+        {'value': '\uD800\uD801test', 'encoding': 'utf-16-le', 'invalidChars': '\\ud800',        'b': 0, 'e': 0},
+        {'value': '\uDFFE\uDFFFtest', 'encoding': 'utf-16-le', 'invalidChars': '\\udffe',        'b': 0, 'e': 0},
+        {'value': 'test\uD800\uD801', 'encoding': 'utf-16',    'invalidChars': '\\ud800',        'b': 4, 'e': 4},
+        {'value': 'test\uDFFE\uDFFF', 'encoding': 'utf-16',    'invalidChars': '\\udffe',        'b': 4, 'e': 4},
+        {'value': '\uD800\uD801test', 'encoding': 'utf-16',    'invalidChars': '\\ud800',        'b': 0, 'e': 0},
+        {'value': '\uDFFE\uDFFFtest', 'encoding': 'utf-16',    'invalidChars': '\\udffe',        'b': 0, 'e': 0},
+    ])
+    def testParseValueInvalidCharsPartial(self, value, encoding, invalidChars, b, e):
+        expectedBytes = 'test'.encode(encoding)
+        expectedBytes = expectedBytes + b'\x00' * (12 - len(expectedBytes))
+
+        param = StringParameter('test-name', 'Test description', 0, 12, encoding, True, False)
+        param.parseValue(value)
+        self.assertEqual(param.value, value)
+        self.assertEqual(str(param), value)
+        with warnings.catch_warnings(record=True) as w:
+            self.assertEqual(bytes(param), expectedBytes)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(str(w[0].message), f"Invalid charcters \"{invalidChars}\" in 'test-name' at {b}-{e}")
+        self.assertEqual(str(param), value)
 
 
 class TestDateTimeParameter(unittest.TestCase):

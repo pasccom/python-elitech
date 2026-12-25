@@ -161,12 +161,14 @@ class Parameter:
 
 
 class StringParameter(Parameter):
-    def __init__(self, name, description, offset, length, writable, immutable):
+    def __init__(self, name, description, offset, length, encoding, writable, immutable):
         super().__init__(name, description, offset, writable, immutable)
         self._len = length
+        self._encoding = encoding
 
     def parseData(self, data):
-        self._value = data.decode().replace('\x00', '')
+        # Replace unknown characters by \uFFFD
+        self._value = data.decode(encoding=self._encoding, errors='replace').replace('\x00', '')
         return self
 
     def parseValue(self, value):
@@ -176,8 +178,28 @@ class StringParameter(Parameter):
     def __bytes__(self):
         if self._value is None:
             return bytes([0x00]*self._len)
-        b = self._value.encode()
+        # Ignore the unknown character replacement
+        s = self._value.replace('\uFFFD', '')
+        # Ensure encoded string fits in parameter length (cutting at character boundaries)
+        b = self.__encode(s, True)
+        if (len(b) > self._len):
+            warning(f"Encoded data is too long for parameter '{self.name}' ({len(b)} > {self._len})")
+            while (len(b) > self._len):
+                s = s[:-1]
+                b = self.__encode(s, False)
+        # Pad data to parameter length
         return b + bytes([0x00]*(self._len - len(b)))
+
+    def __encode(self, s, w):
+        try:
+            # Try to encode without ignoring chars
+            return s.encode(encoding=self._encoding, errors='strict')
+        except UnicodeEncodeError as e:
+            if w:
+                invalidChars = ''.join([f'\\u{ord(c):04x}' for c in e.args[1][e.args[2]:e.args[3]]])
+                warning(f"Invalid charcters \"{invalidChars}\" in '{self.name}' at {e.args[2]}-{e.args[3] - 1}")
+            # Encode ignoring chars that cannot be encoded
+            return s.encode(encoding=self._encoding, errors='ignore')
 
 
 class DateTimeParameter(Parameter):
@@ -686,9 +708,9 @@ class StopModes(Enum):
 
 parameters = [
     WordParameter(    'model',                        "Product id of the device from its memory",                                 0x00,                                   False, False),
-    StringParameter(  'serial-number',                "Serial number of the device",                                              0x02, 12,                               False, False),
+    StringParameter(  'serial-number',                "Serial number of the device",                                              0x02, 12, 'ascii',                      False, False),
     # Bytes 0x0E and 0x0F are ignored [0x00, 0x00]                                                                                                                             ),
-    StringParameter(  'travel-number',                "Travel number",                                                            0x10, 13,                                True, False),
+    StringParameter(  'travel-number',                "Travel number",                                                            0x10, 13, 'ascii',                       True, False),
     EnumParameter(    'pdf-language',                 "Language to be used in the PDF",                                           0x1D, PdfLanguages, 0,                   True, False),
     HalfByteParameter('product-properties',           "Properties of the product",                                                0x1E, HalfByteParameter.Position.Lower, False, False),
     BitParameter(     'light-on',                     "Control device light (if available)",                                      0x1E, 4,                                 True, False),
@@ -742,7 +764,7 @@ parameters = [
     # Bytes 0x4A and 0x4B are ignored [0x00, 0x00]                                                                                                                             ),
     TimeSpanParameter('interval',                     "Time span between samples",                                                0x4C,                                    True, False),
 
-    StringParameter(  'password',                     "Password used to protect PDF files",                                       0x80, 6,                                 True, False),
+    StringParameter(  'password',                     "Password used to protect PDF files",                                       0x80, 6, 'ascii',                        True, False),
     DateTimeParameter('device-time',                  "Current device time",                                                      0x88,                                   False,  True),
     ByteParameter(    'protocol-version',             "Version number of the protocol",                                           0x95,                                   False, False),
 ]

@@ -208,7 +208,15 @@ class DateTimeParameter(Parameter):
         self._len = 7
 
     def parseData(self, data):
-        self._value = datetime.datetime(2000 + data[0], data[1], data[3], data[4], data[5], data[6])
+        if all([b in [0x00, 0xff] for b in data]):
+            self._value = None
+        else:
+            try:
+                self._value = datetime.datetime(2000 + data[0], data[1], data[3], data[4], data[5], data[6])
+                # TODO self._value = datetime.datetime(centry * 100 + data[0], data[1], data[3], data[4], data[5], data[6])
+            except ValueError as e:
+                warning(e.args[0])
+                self._value = None
         return self
 
     def parseValue(self, value):
@@ -227,7 +235,7 @@ class DateTimeParameter(Parameter):
     def __bytes__(self):
         if self._value is None:
             return bytes([0x00]*self._len)
-        return bytes([self._value.year - 2000, self._value.month, 0x00, self._value.day, self._value.hour, self._value.minute, self._value.second])
+        return bytes([self._value.year - 2000, self._value.month, self._value.isoweekday() % 7, self._value.day, self._value.hour, self._value.minute, self._value.second])
 
 class UnsignedIntegerParameter(Parameter):
     def parseData(self, data):

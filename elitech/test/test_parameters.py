@@ -332,20 +332,111 @@ class TestDateTimeParameter(unittest.TestCase):
         self.assertEqual(bytes(param), bytes([0x00]*7))
 
     @testdata.TestData([
-        {'data': bytes([0x01, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00]), 'expectedValue': datetime.datetime(2001, 1, 1, 0, 0, 0), 'expectedStr': '2001-01-01 00:00:00'},
-        {'data': bytes([0x01, 0x02, 0x00, 0x03, 0x04, 0x05, 0x06]), 'expectedValue': datetime.datetime(2001, 2, 3, 4, 5, 6), 'expectedStr': '2001-02-03 04:05:06'},
+        {'data': bytes([0x01, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00]), 'expectedValue': datetime.datetime(2001,  1,  1,  0,  0,  0), 'expectedStr': '2001-01-01 00:00:00', 'expectedData': bytes([0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00])},
+        {'data': bytes([0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00]), 'expectedValue': datetime.datetime(2001,  1,  1,  0,  0,  0), 'expectedStr': '2001-01-01 00:00:00', 'expectedData': bytes([0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00])},
+        {'data': bytes([0x01, 0x02, 0x00, 0x03, 0x04, 0x05, 0x06]), 'expectedValue': datetime.datetime(2001,  2,  3,  4,  5,  6), 'expectedStr': '2001-02-03 04:05:06', 'expectedData': bytes([0x01, 0x02, 0x06, 0x03, 0x04, 0x05, 0x06])},
+        {'data': bytes([0x01, 0x02, 0x06, 0x03, 0x04, 0x05, 0x06]), 'expectedValue': datetime.datetime(2001,  2,  3,  4,  5,  6), 'expectedStr': '2001-02-03 04:05:06', 'expectedData': bytes([0x01, 0x02, 0x06, 0x03, 0x04, 0x05, 0x06])},
+        {'data': bytes([0x30, 0x0C, 0x00, 0x1F, 0x17, 0x3B, 0x3B]), 'expectedValue': datetime.datetime(2048, 12, 31, 23, 59, 59), 'expectedStr': '2048-12-31 23:59:59', 'expectedData': bytes([0x30, 0x0C, 0x04, 0x1F, 0x17, 0x3B, 0x3B])},
+        {'data': bytes([0x30, 0x0C, 0x06, 0x1F, 0x17, 0x3B, 0x3B]), 'expectedValue': datetime.datetime(2048, 12, 31, 23, 59, 59), 'expectedStr': '2048-12-31 23:59:59', 'expectedData': bytes([0x30, 0x0C, 0x04, 0x1F, 0x17, 0x3B, 0x3B])},
     ])
-    def testParseData(self, data, expectedValue, expectedStr):
+    def testParseData(self, data, expectedValue, expectedStr, expectedData):
         param = DateTimeParameter('test-name', 'Test description', 0, True, False)
-        param.parseData(data)
+        with warnings.catch_warnings(record=True) as w:
+            param.parseData(data)
+        self.assertEqual(len(w), 0)
         self.assertEqual(param.value, expectedValue)
         self.assertEqual(str(param), expectedStr)
-        self.assertEqual(bytes(param), data)
-
+        self.assertEqual(bytes(param), expectedData)
 
     @testdata.TestData([
-        {'value': '2001-01-01 00:00:00', 'expectedValue': datetime.datetime(2001, 1, 1, 0, 0, 0), 'expectedBytes': bytes([0x01, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00])},
-        {'value': '2001-02-03 04:05:06', 'expectedValue': datetime.datetime(2001, 2, 3, 4, 5, 6), 'expectedBytes': bytes([0x01, 0x02, 0x00, 0x03, 0x04, 0x05, 0x06])},
+        {'data': b'\x00' * 7},
+        {'data': b'\xff' * 7},
+    ])
+    def testParseUnsetData(self, data):
+        param = DateTimeParameter('test-name', 'Test description', 0, True, False)
+        with warnings.catch_warnings(record=True) as w:
+            param.parseData(data)
+        self.assertEqual(len(w), 0)
+        self.assertEqual(param.value, None)
+        self.assertEqual(str(param), '')
+        self.assertEqual(bytes(param), b'\x00' * 7)
+
+    @testdata.TestData([
+        {'data': bytes([0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00])},
+        {'data': bytes([0x01, 0x0D, 0x00, 0x01, 0x00, 0x00, 0x00])},
+    ])
+    def testParseDataInvalidMonth(self, data):
+        param = DateTimeParameter('test-name', 'Test description', 0, True, False)
+        with warnings.catch_warnings(record=True) as w:
+            param.parseData(data)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(w[0].message.args[0], "month must be in 1..12")
+        self.assertEqual(param.value, None)
+        self.assertEqual(str(param), '')
+        self.assertEqual(bytes(param), b'\x00' * 7)
+
+    @testdata.TestData([
+        {'data': bytes([0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00])},
+        {'data': bytes([0x01, 0x01, 0x00, 0x20, 0x00, 0x00, 0x00])},
+        {'data': bytes([0x04, 0x02, 0x00, 0x1E, 0x00, 0x00, 0x00])},
+        {'data': bytes([0x01, 0x02, 0x00, 0x1D, 0x00, 0x00, 0x00])},
+        {'data': bytes([0x01, 0x04, 0x00, 0x1f, 0x00, 0x00, 0x00])},
+    ])
+    def testParseDataInvalidDay(self, data):
+        param = DateTimeParameter('test-name', 'Test description', 0, True, False)
+        with warnings.catch_warnings(record=True) as w:
+            param.parseData(data)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(w[0].message.args[0], "day is out of range for month")
+        self.assertEqual(param.value, None)
+        self.assertEqual(str(param), '')
+        self.assertEqual(bytes(param), b'\x00' * 7)
+
+    @testdata.TestData([
+        {'data': bytes([0x01, 0x01, 0x01, 0x01, 0x18, 0x00, 0x00])},
+        {'data': bytes([0x01, 0x01, 0x00, 0x01, 0x18, 0x00, 0x00])},
+    ])
+    def testParseDataInvalidHour(self, data):
+        param = DateTimeParameter('test-name', 'Test description', 0, True, False)
+        with warnings.catch_warnings(record=True) as w:
+            param.parseData(data)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(w[0].message.args[0], "hour must be in 0..23")
+        self.assertEqual(param.value, None)
+        self.assertEqual(str(param), '')
+        self.assertEqual(bytes(param), b'\x00' * 7)
+
+    @testdata.TestData([
+        {'data': bytes([0x01, 0x01, 0x01, 0x01, 0x00, 0x3C, 0x00])},
+        {'data': bytes([0x01, 0x01, 0x00, 0x01, 0x00, 0x3C, 0x00])},
+    ])
+    def testParseDataInvalidMinute(self, data):
+        param = DateTimeParameter('test-name', 'Test description', 0, True, False)
+        with warnings.catch_warnings(record=True) as w:
+            param.parseData(data)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(w[0].message.args[0], "minute must be in 0..59")
+        self.assertEqual(param.value, None)
+        self.assertEqual(str(param), '')
+        self.assertEqual(bytes(param), b'\x00' * 7)
+
+    @testdata.TestData([
+        {'data': bytes([0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x3C])},
+        {'data': bytes([0x01, 0x01, 0x00, 0x01, 0x00, 0x00, 0x3C])},
+    ])
+    def testParseDataInvalidDay(self, data):
+        param = DateTimeParameter('test-name', 'Test description', 0, True, False)
+        with warnings.catch_warnings(record=True) as w:
+            param.parseData(data)
+        self.assertEqual(len(w), 1)
+        self.assertEqual(w[0].message.args[0], "second must be in 0..59")
+        self.assertEqual(param.value, None)
+        self.assertEqual(str(param), '')
+        self.assertEqual(bytes(param), b'\x00' * 7)
+
+    @testdata.TestData([
+        {'value': '2001-01-01 00:00:00', 'expectedValue': datetime.datetime(2001, 1, 1, 0, 0, 0), 'expectedBytes': bytes([0x01, 0x01, 0x01, 0x01, 0x00, 0x00, 0x00])},
+        {'value': '2001-02-03 04:05:06', 'expectedValue': datetime.datetime(2001, 2, 3, 4, 5, 6), 'expectedBytes': bytes([0x01, 0x02, 0x06, 0x03, 0x04, 0x05, 0x06])},
     ])
     def testParseValue(self, value, expectedValue, expectedBytes):
         param = DateTimeParameter('test-name', 'Test description', 0, True, False)
@@ -353,7 +444,6 @@ class TestDateTimeParameter(unittest.TestCase):
         self.assertEqual(param.value, expectedValue)
         self.assertEqual(str(param), value)
         self.assertEqual(bytes(param), expectedBytes)
-
 
     def testNow(self):
         param = DateTimeParameter('test-name', 'Test description', 0, True, False)

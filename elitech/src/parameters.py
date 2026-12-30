@@ -766,7 +766,7 @@ parameters = [
     DateTimeParameter('stop-time',                    "TODO",                                                                     0x38,                                   False, False),
     # Byte 0x3F is ignored [0x00]                                                                                                                                              ),
     WordParameter(    'start-delay',                  "Delay to wait before starting in \"Timer\" start mode",                    0x40,                                    True, False), # TODO test
-    DWordParameter(   'device-capacity',              "Device capacity (in records)",                                             0x42,                                   False, False),
+    DWordParameter(   'actual-device-capacity',       "Actual device capacity (in records), may be left padded by 0xFF",          0x42,                                   False, False),
     #DWordParameter(  'record-number',                "Number of record currently in memory",                                     0x46,                                   False), # TODO !TLOG and protocol-version >= 0x24
     WordParameter(    'record-number',                "Number of record currently in memory",                                     0x48,                                   False, False), # TODO !TLOG and protocol-version <  0x24
     # Bytes 0x4A and 0x4B are ignored [0x00, 0x00]                                                                                                                             ),
